@@ -17,12 +17,12 @@ load_dotenv()
 SENDER_EMAIL = os.getenv("SENDER_EMAIL")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 
-# SMTP Server Details
+# SMTP Server Detail
 SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 
 # File Paths
-RESUME_FILE_PATH = os.getenv("RESUME_FILE_PATH", "Kirti Nagori'Resume.pdf")
+RESUME_FILE_PATH = os.getenv("RESUME_FILE_PATH", "Resume.pdf")
 #COVER_LETTER_PATH = "cover_letter_template.pdf"  # This can be a template or a final version
 RECIPIENTS_CSV_PATH = os.getenv("RECIPIENTS_CSV_PATH", "recipient.csv")
 
@@ -72,64 +72,24 @@ def main():
 
     try:
         recipient_list = []
+
         with open(RECIPIENTS_CSV_PATH, mode='r', encoding='utf-8') as file:
-            lines = file.readlines()
-            
-            # Skip the header line and process each data line
-            for line in lines[1:]:
-                line = line.strip()
-                if not line:  # Skip empty lines
-                    continue
-                
-                # Split the line and find the email address
-                parts = line.split()
-                if len(parts) >= 4:  # Ensure we have enough parts
-                    # Find the email address (contains @)
-                    email_index = -1
-                    for i, part in enumerate(parts):
-                        if '@' in part:
-                            email_index = i
-                            break
-                    
-                    if email_index >= 2:  # Need at least SNo, Name, Email
-                        # SNo is parts[0], Name is parts[1] 
-                        name = parts[1]
-                        email = parts[email_index]
-                        
-                        # Everything between name and email is additional name parts (if any)
-                        if email_index > 2:
-                            name_parts = parts[1:email_index]
-                            name = " ".join(name_parts)
-                        
-                        # Everything after email is title and company combined
-                        remaining_parts = parts[email_index + 1:]
-                        
-                        # Split remaining into title and company
-                        # Assume company is last 1-2 words, title is the rest
-                        if len(remaining_parts) >= 3:
-                            title_parts = remaining_parts[:-2]
-                            company_parts = remaining_parts[-2:]
-                        elif len(remaining_parts) >= 2:
-                            title_parts = remaining_parts[:-1]
-                            company_parts = remaining_parts[-1:]
-                        else:
-                            title_parts = remaining_parts
-                            company_parts = ["Unknown"]
-                            
-                        title = " ".join(title_parts)
-                        company = " ".join(company_parts)
-                        
-                        recipient_list.append({
-                            'Name': name,
-                            'Email': email,
-                            'Title': title,
-                            'Company': company
-                        })
-                    
+            csv_reader = csv.DictReader(file)
+
+            for row in csv_reader:
+                # Remove spaces from column names and values
+                row = {k.strip(): v.strip() for k, v in row.items()}
+                recipient_list.append({
+                    'Name': row['Name'].strip(),
+                    'Email': row['Email'].strip(),
+                    'Title': row['Title'].strip(),
+                    'Company': row['Company'].strip()
+                })
+
     except FileNotFoundError:
         print(f"❌ FATAL ERROR: The recipients file was not found at '{RECIPIENTS_CSV_PATH}'.")
-        print("Please make sure the file exists and the path is correct.")
         return
+
     except Exception as e:
         print(f"❌ FATAL ERROR: Could not read the CSV file. Reason: {e}")
         return
